@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "buildings": [
+    {
+      "id": "campus",
+      "name": "校園總覽",
+      "path": "campus.json",
+      "sha256": "3cbd625813571bf2a0eae84c8cbcedb592d3b684898d12718d424508b2ceab3d"
+    },
+    {
+      "id": "dianzi",
+      "name": "電資二館",
+      "path": "dianzi.json",
+      "sha256": "1777957eb383caca5bfc65f66a90a5e7b72a00d2c80dfad09b076dd21b901e78"
+    },
+    {
+      "id": "dongwu",
+      "name": "實驗動物中心",
+      "path": "dongwu.json",
+      "sha256": "9921d918eef974f21606f4f2d6670c4637f08b015820b8bb28e9f136ebe2bf00"
+    },
+    {
+      "id": "gezhi",
+      "name": "格致大樓（電資學院）",
+      "path": "gezhi.json",
+      "sha256": "bac8697e31f1b4512651e265b9f4dc812077e129f91cd6b99be41fcdffa8e160"
+    },
+    {
+      "id": "gongxue",
+      "name": "工學院大樓",
+      "path": "gongxue.json",
+      "sha256": "495b8925c4a9c8f590857c36f9287153841c8950c72b2e270d1a1a245a494d05"
+    },
+    {
+      "id": "huodong",
+      "name": "學生活動中心",
+      "path": "huodong.json",
+      "sha256": "047aeb5cb9af188e116bcfac05a14460a0d9fca891f63cc3bd3a4db039d425e9"
+    },
+    {
+      "id": "jiaose",
+      "name": "教穡大樓",
+      "path": "jiaose.json",
+      "sha256": "57921796f33c5ee8cc575e29bea19677cbdb2dc7c8d392bf9ba4ccc829393408"
+    },
+    {
+      "id": "jingde",
+      "name": "經德大樓",
+      "path": "jingde.json",
+      "sha256": "39f87bc22b7b10e9ee0475434011ef7f82f5b89028d84d5e912026e083180ea6"
+    },
+    {
+      "id": "renguan",
+      "name": "人文管理學院及外文系",
+      "path": "renguan.json",
+      "sha256": "d4e23da509ed2c51e0bea3a0ec797a1fdb0616461e708be7185a2fc1e7036fd4"
+    },
+    {
+      "id": "shengzi",
+      "name": "生資大樓",
+      "path": "shengzi.json",
+      "sha256": "cc74b3d64b7481af007d409d8428a32f05db36688bec6e39e1d5bb19987a28e5"
+    },
+    {
+      "id": "shihua",
+      "name": "時化學舍",
+      "path": "shihua.json",
+      "sha256": "2539d07cd5bb5c5ee2dae554055da89f94633ab080e44eef0a23ef6f23c3bee6"
+    },
+    {
+      "id": "shipin",
+      "name": "食品系實習工廠",
+      "path": "shipin.json",
+      "sha256": "57fc971fde52a7f9d653a41cc88d9dc8c992022de3e45687553589748acf3c8c"
+    },
+    {
+      "id": "shixi",
+      "name": "時習大樓",
+      "path": "shixi.json",
+      "sha256": "819f2d02d2cfb8408fdb50f7b26927a0ca97bd91dd1e4e0b079ee68c05b72257"
+    },
+    {
+      "id": "tiyu",
+      "name": "體育館",
+      "path": "tiyu.json",
+      "sha256": "e49cdda6469cec371ed52d1517e980e158da7ac3996280ed8fb6af20dd896daf"
+    },
+    {
+      "id": "tongshi",
+      "name": "通識教育中心",
+      "path": "tongshi.json",
+      "sha256": "013054d90e953898ebb44fd5cdde1f65958c66c7066e56fb16aea5f088a120a7"
+    },
+    {
+      "id": "tuzi",
+      "name": "圖書資訊中心（圖書館）",
+      "path": "tuzi.json",
+      "sha256": "b7089d5004e9c09bb4f319010a89d41db859d4f69f2a5e3f7231cf413c5db4c1"
+    },
+    {
+      "id": "xingzheng",
+      "name": "行政大樓",
+      "path": "xingzheng.json",
+      "sha256": "fa96cdfc199c266c334b62df5ab4b4b4afe355860bab75dc702728e5d23b1992"
+    },
+    {
+      "id": "yuyan",
+      "name": "語言中心",
+      "path": "yuyan.json",
+      "sha256": "1b9f1a2194e7a2f23b2ac67acebe88994dd3ab6c99b077ea47cf65440ba6f0a7"
+    },
+    {
+      "id": "zonghe",
+      "name": "綜合教學大樓",
+      "path": "zonghe.json",
+      "sha256": "b857e065c53ed6087e84f86d917a4edf96cf3ff88f66271a7a80fe8e9c90871c"
+    }
+  ]
+}

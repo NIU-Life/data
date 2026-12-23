@@ -1,0 +1,75 @@
+name: School monitor
+
+# Every two hours, at a random minute, look at the school systems the apps
+# depend on (school-monitor/check.py, no account). Changes open or update an
+# issue labelled school-monitor. After a change it looks again every 15
+# minutes for two hours. State and the public status live on the
+# monitor-state branch (one commit, replaced each run); Publish then puts the
+# status on api.niu-life.app/v1/status/school.json.
+on:
+  schedule:
+    - cron: '7 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency: school-monitor
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: school-monitor
+      - name: Restore state
+        run: |
+          if git fetch -q --depth=1 origin monitor-state; then
+            git show FETCH_HEAD:state.json > state.json || true
+          fi
+      - name: Wait a random while
+        if: github.event_name == 'schedule'
+        run: sleep $((RANDOM % 2400))
+      - name: Check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          report() {
+            [ -f report.md ] || return 1
+            title=$(cat report.md.title)
+            number=$(gh issue list --label school-monitor --state open --search "\"$title\" in:title" --json number,title \
+              --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+            if [ -n "$number" ]; then
+              gh issue comment "$number" --body-file report.md
+            else
+              gh issue create --title "$title" --label school-monitor --body-file report.md
+            fi
+          }
+          check() {
+            python3 school-monitor/check.py --state state.json --report report.md --status status.json
+          }
+          gh label create school-monitor --color d93f0b --description '學校系統異動偵測' --force >/dev/null
+          check
+          if report; then
+            for i in $(seq 8); do
+              sleep 900
+              check
+              report || true
+            done
+          fi
+      - name: Save state
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f state.json ] || exit 0
+          mkdir out && cp state.json out/ && { [ -f status.json ] && cp status.json out/ || true; }
+          cd out
+          git init -q -b monitor-state
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -qm 'School monitor state'
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" monitor-state
