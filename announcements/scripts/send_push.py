@@ -36,7 +36,20 @@ def showing_today(item):
     return item.get('start', today) <= today <= item.get('end', today)
 
 
+def known(commit):
+    """Whether [commit] exists here; a new branch's 'before' is all zeros."""
+    if not commit or set(commit) == {'0'}:
+        return False
+    return subprocess.run(['git', 'cat-file', '-e', f'{commit}^{{commit}}'],
+                          capture_output=True).returncode == 0
+
+
 def pending(before):
+    # Without the previous version nothing can be told apart as new: send
+    # nothing rather than every announcement ever marked for a push.
+    if not known(before):
+        print(f'previous commit {before!r} unknown; not pushing')
+        return []
     with open(PATH, encoding='utf-8') as f:
         current = json.load(f).get('announcements', [])
     pushed = {a['id'] for a in announcements(before) if a.get('push')}
