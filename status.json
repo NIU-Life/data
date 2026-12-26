@@ -1,0 +1,41 @@
+{
+ "schemaVersion": 1,
+ "checkedAt": "2026-12-26T14:20+08:00",
+ "systems": [
+  {
+   "id": "sso",
+   "name": "校務 SSO 登入頁",
+   "ok": true
+  },
+  {
+   "id": "sso-api",
+   "name": "校務 SSO API",
+   "ok": true
+  },
+  {
+   "id": "parking",
+   "name": "停車位申請",
+   "ok": true
+  },
+  {
+   "id": "moodle",
+   "name": "M 園區",
+   "ok": true
+  },
+  {
+   "id": "library",
+   "name": "圖書館館藏查詢",
+   "ok": true
+  },
+  {
+   "id": "acade",
+   "name": "教務系統（選課試排資料）",
+   "ok": true
+  },
+  {
+   "id": "ccsys",
+   "name": "校務系統 ccsys",
+   "ok": true
+  }
+ ]
+}
