@@ -5,9 +5,13 @@
    anyone: every building's classrooms, each room's week. A cell names the
    class, the course (with its syllabus key) and the teacher, and its place
    in the grid gives the day, period and room.
-2. PRG1100_02 (課程大綱), once per course: code, credits, 必選修, limits.
+2. The same page by teacher, every unit's teachers: courses that have no
+   classroom booked (all of 體育, for one) only show up here. Their slots
+   carry an empty room.
+3. PRG1100_02 (課程大綱), once per course: code, credits, 必選修, limits.
 
 Usage: scrape.py 1152 [--out courses/terms/1152.json]
+       scrape.py 1152 --add-missing   keep the file, only add what step 2 finds
 Only the standard library; polite pacing between requests.
 """
 
@@ -30,7 +34,7 @@ PERIODS = {
     '第五節': '5', '第六節': '6', '第七節': '7', '第八節': '8', '第九節': '9',
     '第A節': 'A', '第B節': 'B', '第C節': 'C', '第D節': 'D',
 }
-PAUSE = 0.25
+PAUSE = 1.0  # 0.25 may have got a server blocked after about 1700 requests
 
 
 def outside(page):
@@ -175,22 +179,12 @@ def number(text):
     return int(value) if value.is_integer() else value
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('term', help='e.g. 1152')
-    parser.add_argument('--out')
-    parser.add_argument('--limit-rooms', type=int, default=0, help='for trying the scraper')
-    args = parser.parse_args()
-    out = args.out or f'courses/terms/{args.term}.json'
-
-    site = Site(args.term)
-    periods = {}
-    seen = {}
+def by_room(site, seen, periods, limit):
     rooms_done = 0
     for building, building_name in options(site.html, 'Q_CLSSRM_BUILD'):
         panel = site.post('Q_CLSSRM_BUILD', {'Q_CLSSRM_BUILD': building})
         for room, _ in options(panel, 'Q_CLSSRM_ID'):
-            if args.limit_rooms and rooms_done >= args.limit_rooms:
+            if limit and rooms_done >= limit:
                 break
             rooms_done += 1
             panel = site.post('QUERY_BTN4', {
@@ -210,13 +204,53 @@ def main():
                         course['slots'].add((day, period, room))
             print(f'{building_name} {room}: {len(seen)} courses so far', file=sys.stderr)
 
+
+def by_teacher(site, seen, periods):
+    """Adds the meetings no classroom timetable has, with an empty room."""
+    for unit, unit_name in options(site.html, 'Q_FACULTY_CODE'):
+        panel = site.post('Q_FACULTY_CODE', {'Q_FACULTY_CODE': unit})
+        for teacher, label in options(panel, 'Q_LECTR_TCH_CH'):
+            panel = site.post('QUERY_BTN1', {
+                'Q_FACULTY_CODE': unit, 'Q_LECTR_TCH_CH': teacher,
+                'QUERY_BTN1': '查詢教師課表', '__EVENTTARGET': '',
+            })
+            for period, clock, cells in week(panel):
+                periods.setdefault(period, clock)
+                for day, cell in enumerate(cells, start=1):
+                    for e in entries(cell):
+                        course = seen.setdefault(e['pkno'], {
+                            'name': e['name'], 'teacher': label.split('-', 1)[-1],
+                            'classes': set(), 'slots': set(),
+                        })
+                        if e['class']:
+                            course['classes'].add(e['class'])
+                        if not any(s[:2] == (day, period) for s in course['slots']):
+                            course['slots'].add((day, period, ''))
+        print(f'{unit_name}: {len(seen)} courses so far', file=sys.stderr)
+
+
+def sorted_slots(slots):
+    order = list(PERIODS.values())
+    return [list(s) for s in sorted(slots, key=lambda s: (s[0], order.index(s[1]), s[2]))]
+
+
+def official_slots(slots, segments):
+    """The syllabus lists the meetings (107,108 = Monday 7 and 8). Classroom
+    timetables can still show a time the course has moved from, so the
+    syllabus decides and a room stays only where the times agree."""
+    listed = {(int(d), p) for d, p in re.findall(r'\b([1-7])0([0-9A-D])\b', segments)}
+    if not listed:
+        return set(slots)
+    kept = {s for s in slots if s[:2] in listed}
+    return kept | {(d, p, '') for d, p in listed - {s[:2] for s in kept}}
+
+
+def details(site, seen):
     courses = []
     for n, (pkno, seen_course) in enumerate(sorted(seen.items()), start=1):
         source = site.syllabus(pkno)
         if n % 50 == 0:
             print(f'syllabus {n}/{len(seen)}', file=sys.stderr)
-        order = list(PERIODS.values())
-        slots = sorted(seen_course['slots'], key=lambda s: (s[0], order.index(s[1]), s[2]))
         courses.append({
             'id': pkno,
             'code': span(source, 'M_COSID'),
@@ -227,7 +261,7 @@ def main():
             'department': first(span(source, 'M_FACULTY_NAME')),
             'classes': sorted(seen_course['classes']),
             'openTo': [c.strip() for c in first(span(source, 'M_OPEN_CLASS_NAME')).split(',') if c.strip()],
-            'slots': [[d, p, r] for d, p, r in slots],
+            'slots': sorted_slots(official_slots(seen_course['slots'], span(source, 'M_SEG'))),
             'credits': number(span(source, 'M_CRD')),
             'hours': number(span(source, 'M_LECTR_HOUR')),
             'type': first(span(source, 'M_CHOICE_NAME')),
@@ -241,6 +275,38 @@ def main():
             'objective': span(source, 'M_CH_TARGET'),
             'prerequisite': span(source, 'M_CH_PREOBJ'),
         })
+    return courses
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('term', help='e.g. 1152')
+    parser.add_argument('--out')
+    parser.add_argument('--limit-rooms', type=int, default=0, help='for trying the scraper')
+    parser.add_argument('--add-missing', action='store_true',
+                        help='keep the current file and only add what the teachers\' timetables have')
+    args = parser.parse_args()
+    out = args.out or f'courses/terms/{args.term}.json'
+
+    site = Site(args.term)
+    periods = {}
+    seen = {}
+    if args.add_missing:
+        with open(out, encoding='utf-8') as f:
+            kept = json.load(f)
+        periods = {p['id']: p['time'] for p in kept['periods']}
+        seen = {c['id']: {'name': c['name'], 'teacher': c['teacher'], 'classes': set(c['classes']), 'slots': {tuple(s) for s in c['slots']}}
+                for c in kept['courses']}
+        by_teacher(site, seen, periods)
+        # Read again only what is new or has a meeting the file did not.
+        same = {c['id']: c for c in kept['courses']
+                if len(seen[c['id']]['slots']) == len(c['slots'])}
+        fresh = details(site, {k: v for k, v in seen.items() if k not in same})
+        courses = sorted([*same.values(), *fresh], key=lambda c: c['id'])
+    else:
+        by_room(site, seen, periods, args.limit_rooms)
+        by_teacher(site, seen, periods)
+        courses = details(site, seen)
 
     order = list(PERIODS.values())
     labels = {v: k for k, v in PERIODS.items()}
